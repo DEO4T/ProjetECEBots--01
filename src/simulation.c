@@ -150,10 +150,17 @@ void init_simulation(Simulation *sim)
     sim->robot.pos.x = 2;
     sim->robot.pos.y = 2;
     sim->robot.charge_actuelle = 0;
-    sim->robot.capacite_max = 3;
+    sim->robot.capacite_max = CAPACITE_MAX_ROBOT;
     sim->robot.batterie_max = BATTERIE_MAX;
     sim->robot.batterie = BATTERIE_MAX;
 
+    sim->stats.dechets_collectes = 0;
+    sim->stats.dechets_detectes = 0;
+    sim->stats.plastique_collecte = 0;
+    sim->stats.metal_collecte = 0;
+    sim->stats.papier_collecte = 0;
+    sim->stats.verre_collecte = 0;
+    sim->stats.score = 0;
     init_grille(sim);
 
     for (int i = 0; i < 3; i++) {

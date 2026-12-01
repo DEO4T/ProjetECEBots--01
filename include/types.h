@@ -1,5 +1,6 @@
 #ifndef TYPES_H
 #define TYPES_H
+#define CAPACITE_MAX_ROBOT 3
 
 #include <stdbool.h>
 
@@ -53,6 +54,7 @@ typedef struct {
     int capacite_max;    // Fixé à 3 dans init_simulation
     int batterie;    // Niveau de batterie du robot
     int batterie_max; // Niveau de batterie maximum du robot
+    TypeDechet inventaire[CAPACITE_MAX_ROBOT]; // Tableau pour stocker les types de déchets collectés
 } Robot;
 
 // Statistiques de la simulation
