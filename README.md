@@ -1,16 +1,5 @@
 <div align="center">
 
-# 🌿 EcoBots — Surveillance & Nettoyage d'une Réserve Naturelle
-
-**Projet Informatique 1 (ING1) — ECE Paris**  
-*Simulation en langage C de détection et collecte autonome de déchets par drone et robot tout-terrain.*
-
-![Langage](https://img.shields.io/badge/Langage-C-00599C?style=for-the-badge&logo=c&logoColor=white)
-![Plateforme](https://img.shields.io/badge/Plateforme-Windows%20Console-0078D6?style=for-the-badge&logo=windows&logoColor=white)
-![Statut](https://img.shields.io/badge/Statut-En%20développement-success?style=for-the-badge)
-
-</div>
-
 ---
 
 ## 📖 Présentation du projet
@@ -18,6 +7,7 @@
 Dans une réserve naturelle fragile parsemée d'obstacles naturels (forêts denses, falaises, plans d'eau), l'intervention humaine est difficile. **EcoBots** simule le déploiement coordonné d'un **drone de surveillance** et d'un **robot de collecte** afin de repérer et recycler les déchets abandonnés par les visiteurs.
 
 ### 🎯 Fonctionnalités principales
+
 * **Terrain dynamique :** Grille rectangulaire comprenant zones libres, obstacles infranchissables et centres de collecte.
 * **Apparition aléatoire :** Génération continue de déchets tout au long de la simulation.
 * **Reconnaissance aérienne (Drone) :** Détection des déchets cachés dans un rayon de **8 cases voisines** autour du drone.
@@ -28,11 +18,11 @@ Dans une réserve naturelle fragile parsemée d'obstacles naturels (forêts dens
 
 ## 🎮 Commandes en jeu
 
-| Entité / Action | Touches | Description |
-| :--- | :---: | :--- |
-| **🚁 Drone de surveillance** | `Z` `Q` `S` `D` | Déplacement aérien (Haut, Gauche, Bas, Droite) et scan automatique des 8 cases adjacentes. |
-| **🤖 Robot de collecte** | `↑` `←` `↓` `→` | Déplacement au sol, ramassage des déchets détectés et dépôt au centre de collecte. |
-| **🚪 Quitter** | `Échap` (`ESC`) | Arrête proprement la simulation. |
+| Entité / Action                   |           Touches           | Description                                                                                  |
+| :--------------------------------- | :-------------------------: | :------------------------------------------------------------------------------------------- |
+| **🚁 Drone de surveillance** |   `Z` `Q` `S` `D`   | Déplacement aérien (Haut, Gauche, Bas, Droite) et scan automatique des 8 cases adjacentes. |
+| **🤖 Robot de collecte**     | `↑` `←` `↓` `→` | Déplacement au sol, ramassage des déchets détectés et dépôt au centre de collecte.     |
+| **🚪 Quitter**               |    `Échap` (`ESC`)    | Arrête proprement la simulation.                                                            |
 
 ---
 
@@ -60,10 +50,12 @@ EcoBots/
 ## 🚀 Compilation et exécution
 
 ### Prérequis
+
 * Système d'exploitation **Windows** (requis pour `<conio.h>` et `affichage_console.h`).
 * Compilateur C (**GCC / MinGW** via VS Code ou Code::Blocks).
 
 ### Compiler depuis le terminal
+
 Placez-vous à la racine du dépôt et exécutez :
 
 ```bash
@@ -71,6 +63,7 @@ gcc -Wall -Wextra -Iinclude src/main.c src/simulation.c src/affichage.c -o EcoBo
 ```
 
 ### Lancer la simulation
+
 ```bash
 ./EcoBots.exe
 ```
@@ -80,8 +73,10 @@ gcc -Wall -Wextra -Iinclude src/main.c src/simulation.c src/affichage.c -o EcoBo
 ## ✨ Extensions intégrées
 
 En complément du cahier des charges de base, le projet intègre les évolutions suivantes :
+
 1. **🔋 Gestion énergétique :** Suivi du niveau de batterie du drone et du robot avec déploiement de **stations de recharge** sur la carte.
 2. **♻️ Typologie des déchets & Statistiques :** Classification des déchets (*Plastique, Verre, Métal*) et tableau de bord en temps réel (déchets générés, détectés, recyclés et score).
+3. **Géneration aléatoire du terrain :** Le terrain est généré aléatoirement a chaque partie (obstable, rien, dépots, station, déchets)
 
 ---
 
@@ -96,9 +91,9 @@ En complément du cahier des charges de base, le projet intègre les évolutions
 
 ## 👥 L'équipe (ING1 — ECE)
 
-| Membre | Rôle & Responsabilités |
-| :--- | :--- |
-| **Tao Defforge** | **Lead Dev & Architecte** — Architecture modulaire, structures de données et moteur de simulation (`simulation.c`). |
-| **Timothée Kammerer** | **Développeur IHM** — Affichage console, couleurs, légende et gestion clavier non bloquante (`affichage.c`). |
-| **Maxence Le Bris--Barbleu** | **Concepteur Algorithmique** — Logigrammes et développement des extensions (batteries & statistiques). |
-| **Thomas Loulergue** | **Chef de Projet & Qualité** — Planification, cahier de tests, documentation et soutenance. |
+| Membre                             | Rôle & Responsabilités                                                                                                      |
+| :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Tao Defforge**             | **Lead Dev & Architecte** — Architecture modulaire, structures de données et moteur de simulation (`simulation.c`). |
+| **Timothée Kammerer**       | **Développeur IHM** — Affichage console, couleurs, légende et gestion clavier non bloquante (`affichage.c`).       |
+| **Maxence Le Bris--Barbleu** | **Concepteur Algorithmique** — Logigrammes et développement des extensions (batteries & statistiques).                |
+| **Thomas Loulergue**         | **Chef de Projet & Qualité** — Planification, cahier de tests, documentation et soutenance.                           |
