@@ -62,6 +62,7 @@ typedef struct {
     int plastique_collecte;
     int metal_collecte;
     int papier_collecte;
+    int verre_collecte; 
     int score;
 } Statistiques;
 
