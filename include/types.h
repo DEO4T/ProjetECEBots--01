@@ -24,15 +24,25 @@ typedef struct {
     int y; // Ligne   : [0, LIGNES - 1]
 } Position;
 
+// Types de déchets
+typedef enum {
+    PLASTIQUE,
+    METAL,
+    PAPIER
+} TypeDechet;
+
 // Représentation d'une case unique de la réserve
 typedef struct {
     int terrain;     // 0 = libre, 1 = obstacle, 2 = centre de collecte, 3 = station de recharge
     int etat_dechet; // 0 = aucun, 1 = déchet caché, 2 = déchet détecté
+    TypeDechet type_dechet; // Type de déchet
 } Case;
 
 // Drone de surveillance aérien
 typedef struct {
     Position pos;    // Position actuelle du drone sur la grille
+    int batterie;    // Niveau de batterie du drone 
+    int batterie_max; // Niveau de batterie maximum du drone 
 } Drone;
 
 // Robot terrestre de collecte
@@ -40,7 +50,15 @@ typedef struct {
     Position pos;        // Position actuelle du robot au sol
     int charge_actuelle; // 0 au départ, <= capacite_max
     int capacite_max;    // Fixé à 3 dans init_simulation
+    int batterie;    // Niveau de batterie du robot
+    int batterie_max; // Niveau de batterie maximum du robot
 } Robot;
+
+// Statistiques de la simulation
+typedef struct {
+    int dechets_collectes;
+    int dechets_detectes;
+} Statistiques;
 
 // Structure globale regroupant tout l'état de la simulation
 typedef struct {
@@ -49,6 +67,7 @@ typedef struct {
     Robot robot;
     int tour_actuel;
     bool en_cours;
+    Statistiques stats; 
 } Simulation;
 
 #endif // TYPES_H

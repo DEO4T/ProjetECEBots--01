@@ -1,4 +1,5 @@
 # PROJET INFORMATIQUE 1 (ING1) : ECOBOTS
+
 **Sujet :** Simulation de surveillance et nettoyage d'une réserve naturelle par drone et robot tout terrain.
 **Langage :** C (Mode console)
 
@@ -17,6 +18,7 @@
 ## 2. RÉPARTITION DES RÔLES (ÉQUIPE DE 4)
 
 ### Tao : Lead Développeur & Architecte (Toi)
+
 * **Rôle :** Responsable de l'architecture du code et du moteur de simulation.
 * **Pour le rendu mi-parcours (23/11) :**
   * Définir toutes les structures de données C (grille, drone, robot, déchets).
@@ -28,6 +30,7 @@
   * Réaliser le graphe d'appels final des fonctions.
 
 ### Timothée : Développeur IHM & Contrôles Clavier
+
 * **Rôle :** Responsable de l'interface console et des interactions utilisateur.
 * **Pour le rendu mi-parcours (23/11) :**
   * Concevoir la maquette visuelle de l'écran console (symboles, couleurs, légende, zone de statut).
@@ -36,7 +39,8 @@
   * Coder le module `affichage.c` en utilisant `affichage_console.h` et `<conio.h>`.
   * Réaliser les captures d'écran commentées pour la partie tests du rapport final.
 
-###  Maxence : Concepteur Algorithmique & Extensions
+### Maxence : Concepteur Algorithmique & Extensions
+
 * **Rôle :** Responsable de la logique algorithmique et du développement des bonus.
 * **Pour le rendu mi-parcours (23/11) :**
   * Rédiger les logigrammes détaillés des algorithmes (apparition aléatoire des déchets, détection sur 8 cases voisines, collisions).
@@ -46,6 +50,7 @@
   * Rédiger la section listant les modifications apportées par rapport au rapport de mi-parcours.
 
 ### Thomas : Chef de Projet, Qualité & Documentation
+
 * **Rôle :** Responsable de la planification, des tests et de la rédaction des dossiers.
 * **Pour le rendu mi-parcours (23/11) :**
   * Créer le planning prévisionnel (diagramme de Gantt) et le tableau de répartition des tâches.
@@ -61,6 +66,7 @@
 ## 3. CE QU'IL FAUT FAIRE ET COMMENT LE FAIRE
 
 ### ÉTAPE A : Le Dossier de Mi-Parcours (Semaine du 23/11/2026)
+
 Ce dossier présente votre conception pour le jeu de base avant de coder. Il doit contenir 4 éléments :
 
 1. **Planning prévisionnel et répartition des tâches :**
@@ -100,20 +106,24 @@ Ce dossier présente votre conception pour le jeu de base avant de coder. Il doi
 ---
 
 ### ÉTAPE C : Les Extensions (Minimum 2 au choix)
+
 **Attention :** Les extensions ne rapportent des points que si le jeu de base fonctionne à 100 %.
 
 Liste des extensions proposées par le sujet (en choisir 2) :
+
 1. **Différents types de déchets et statistiques** (ex: plastique, verre, métal avec compteurs affichés à côté de la grille).
 2. **Niveau de batterie du drone et du robot avec stations de recharge** (compteur d'énergie qui baisse à chaque mouvement et remonte sur une case station).
 3. **Génération aléatoire de la réserve** (placement aléatoire des obstacles au démarrage en s'assurant qu'aucune zone n'est inaccessible).
 4. **Gestion de zones prioritaires dans la réserve** (zones où les déchets doivent être ramassés plus vite ou rapportent plus).
 5. **Optimisation des déplacements du robot de collecte** (calcul d'itinéraire ou déplacement automatique vers le déchet détecté le plus proche).
-*(Note : Un mode graphique avec raylib ou Allegro est autorisé en plus du mode console, mais déconseillé si vous ne maîtrisez pas parfaitement chaque fonction et pointeur utilisé, car le jury posera des questions techniques précises dessus).*
+   *(Note : Un mode graphique avec raylib ou Allegro est autorisé en plus du mode console, mais déconseillé si vous ne maîtrisez pas parfaitement chaque fonction et pointeur utilisé, car le jury posera des questions techniques précises dessus).*
 
 ---
 
 ### ÉTAPE D : Le Rendu Final (14/12/2026) et Soutenances (Janvier 2027)
+
 L'archive finale doit contenir le code source propre (commenté et indenté) ainsi qu'un compte rendu incluant :
+
 1. **Planning réel et répartition réelle** des tâches (comparaison avec le prévisionnel).
 2. **Liste des modifications** apportées par rapport à la conception du rapport de mi-parcours.
 3. **Graphe d'appels final** du programme (schéma montrant quelle fonction appelle quelle autre fonction depuis `main`).

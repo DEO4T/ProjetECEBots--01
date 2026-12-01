@@ -17,8 +17,14 @@ void generer_dechet_aleatoire(Simulation *sim);
 bool ramasser_dechet_robot(Simulation *sim);
 bool deposer_dechets_centre(Simulation *sim);
 
-// Cycle de simulation et point d'accroche extensions
+// Extensions (Maxence)
+void gerer_extensions(Simulation *sim);
+void consommer_batterie_drone(Simulation *sim);
+void consommer_batterie_robot(Simulation *sim);
+void gerer_recharge(Simulation *sim);
+int calculer_points_dechet(TypeDechet type);
+
+// Cycle de simulation
 void mettre_a_jour_simulation(Simulation *sim);
-void gerer_extensions(Simulation *sim); // Réservé au Membre 3
 
 #endif // SIMULATION_H
