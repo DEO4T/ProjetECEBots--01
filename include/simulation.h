@@ -19,9 +19,6 @@ bool deposer_dechets_centre(Simulation *sim);
 
 // Extensions (Maxence)
 void gerer_extensions(Simulation *sim);
-void consommer_batterie_drone(Simulation *sim);
-void consommer_batterie_robot(Simulation *sim);
-void gerer_recharge(Simulation *sim);
 int calculer_points_dechet(TypeDechet type);
 
 // Cycle de simulation

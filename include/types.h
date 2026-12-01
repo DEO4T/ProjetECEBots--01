@@ -58,6 +58,10 @@ typedef struct {
 typedef struct {
     int dechets_collectes;
     int dechets_detectes;
+    int plastique_collecte;
+    int metal_collecte;
+    int papier_collecte;
+    int score;
 } Statistiques;
 
 // Structure globale regroupant tout l'état de la simulation
