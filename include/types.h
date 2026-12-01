@@ -26,9 +26,10 @@ typedef struct {
 
 // Types de déchets
 typedef enum {
+    VERRE,
     PLASTIQUE,
     METAL,
-    PAPIER
+    PAPIER,
 } TypeDechet;
 
 // Représentation d'une case unique de la réserve
