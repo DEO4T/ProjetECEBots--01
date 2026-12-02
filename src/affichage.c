@@ -88,8 +88,16 @@ static void choisir_symbole(const Simulation *sim, int x, int y,
 }
 
 /* Affiche une ligne "Batterie : xxx/xxx", en rouge si elle est faible. */
-static void afficher_batterie(int x, int y, const char *nom, int batterie, int batterie_max)
+static void afficher_batterie(int x, int y, const char *nom, int batterie, int batterie_max, bool sur_station)
 {
+     int largeur = 10;  // Largeur de la barre en caractères
+    int remplissage = 0;
+
+    // Calcul du nombre de caractères remplis
+    if (batterie_max > 0) {
+        remplissage = batterie * largeur / batterie_max;
+    }
+
     gotoxy(x, y);
     text_color(WHITE);
     printf("%-6s batterie : ", nom);
@@ -101,6 +109,28 @@ static void afficher_batterie(int x, int y, const char *nom, int batterie, int b
 
     /* %3d : largeur fixe, pour que "100" remplace bien "99" sans laisser de chiffre */
     printf("%3d/%3d", batterie, batterie_max);
+
+     // Affichage de la barre de batterie
+     text_color(WHITE);
+    printf(" [");
+
+    for (int i = 0; i < largeur; i++) {
+        if (i < remplissage){
+            printf("#");
+        } else {
+            printf("-");
+        }
+    }
+   
+    printf("] %3d%%", batterie);
+    // Affichage de l'indication de recharge si sur station et batterie pas pleine
+    if (sur_station && batterie < batterie_max) {
+        text_color(LIGHTCYAN);
+        printf(" RECHARGE");
+    }
+    
+
+    
 }
 /* ---------- Fonctions publiques (declarees dans affichage.h) ---------- */
 
@@ -168,9 +198,24 @@ void afficher_statistiques(const Simulation *sim)
 
     gotoxy(PANNEAU_X, y++); text_color(WHITE);
     printf("Robot  charge   : %d/%d", sim->robot.charge_actuelle, sim->robot.capacite_max);
-    afficher_batterie(PANNEAU_X, y++, "Robot", sim->robot.batterie, sim->robot.batterie_max);
-    afficher_batterie(PANNEAU_X, y++, "Drone", sim->drone.batterie, sim->drone.batterie_max);
+    afficher_batterie(
+    PANNEAU_X, y++, "Robot",
+    sim->robot.batterie,
+    sim->robot.batterie_max,
+    sim->grille[sim->robot.pos.y][sim->robot.pos.x].terrain
+        == CASE_STATION_RECHARGE
+    );
+    afficher_batterie(
+    PANNEAU_X, y++, "Drone",
+    sim->drone.batterie,
+    sim->drone.batterie_max,
+    sim->grille[sim->drone.pos.y][sim->drone.pos.x].terrain
+        == CASE_STATION_RECHARGE
+    );
     y++;
+
+    gotoxy(PANNEAU_X, y++); text_color(WHITE);
+    printf("DETAIL DES COLLECTES");
 
     text_color(WHITE);
     gotoxy(PANNEAU_X, y++); printf("Dechets detectes  : %4d", sim->stats.dechets_detectes);
