@@ -17,6 +17,8 @@ int main(void) {
     // Boucle principale de la simulation
     while (sim.en_cours) {
         traiter_entrees_clavier(&sim);
+        if (!sim.en_cours) break;
+
         mettre_a_jour_simulation(&sim);
         rafraichir_ecran(&sim);
 

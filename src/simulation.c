@@ -11,9 +11,9 @@
 #define SEUIL_RETOUR_MIN 10
 #define MARGE_SECURITE_RETOUR 5
 
-#define COUT_DEPLACEMENT_DRONE 0.5
+#define COUT_DEPLACEMENT_DRONE 1
 #define COUT_DETECTION_DRONE 1
-#define COUT_DEPLACEMENT_ROBOT 0.5
+#define COUT_DEPLACEMENT_ROBOT 1
 #define COUT_COLLECTE_ROBOT 1
 
 static int limiter_batterie(int valeur, int maximum)
@@ -30,11 +30,29 @@ static void consommer_batterie_drone(Simulation *sim, int cout)
                          sim->drone.batterie_max);
 }
 
-static void consommer_batterie_robot(Simulation *sim, int cout)
+static void consommer_batterie_robot(Simulation *sim, int id_robot, int cout)
 {
-    sim->robot.batterie =
-        limiter_batterie(sim->robot.batterie - cout,
-                         sim->robot.batterie_max);
+    sim->robots[id_robot].batterie =
+        limiter_batterie(sim->robots[id_robot].batterie - cout,
+                         sim->robots[id_robot].batterie_max);
+}
+
+/* Vérifie si un autre robot occupe déjà la case cible (hors centre et station). */
+static bool case_occupee_par_autre_robot(const Simulation *sim, int id_robot, int x, int y)
+{
+    int terrain = sim->grille[y][x].terrain;
+    if (terrain == CASE_CENTRE_COLLECTE || terrain == CASE_STATION_RECHARGE) {
+        return false;
+    }
+
+    for (int i = 0; i < NB_ROBOTS; i++) {
+        if (i != id_robot &&
+            sim->robots[i].pos.x == x &&
+            sim->robots[i].pos.y == y) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /*
@@ -138,21 +156,25 @@ void init_simulation(Simulation *sim)
 {
     sim->tour_actuel = 0;
     sim->en_cours = true;
-
-    sim->stats.dechets_collectes = 0;
-    sim->stats.dechets_detectes = 0;
+    sim->mode_automatique = false; // Démarre en mode manuel
+    sim->robot_actif = 0;
 
     sim->drone.pos.x = 1;
     sim->drone.pos.y = 1;
     sim->drone.batterie_max = BATTERIE_MAX;
     sim->drone.batterie = BATTERIE_MAX;
 
-    sim->robot.pos.x = 2;
-    sim->robot.pos.y = 2;
-    sim->robot.charge_actuelle = 0;
-    sim->robot.capacite_max = CAPACITE_MAX_ROBOT;
-    sim->robot.batterie_max = BATTERIE_MAX;
-    sim->robot.batterie = BATTERIE_MAX;
+    for (int i = 0; i < NB_ROBOTS; i++) {
+        sim->robots[i].pos.x = 2 + i;
+        sim->robots[i].pos.y = 2;
+        sim->robots[i].charge_actuelle = 0;
+        sim->robots[i].capacite_max = CAPACITE_MAX_ROBOT;
+        sim->robots[i].batterie_max = BATTERIE_MAX;
+        sim->robots[i].batterie = BATTERIE_MAX;
+        sim->robots[i].cible.x = -1;
+        sim->robots[i].cible.y = -1;
+        sim->robots[i].a_une_cible = false;
+    }
 
     sim->stats.dechets_collectes = 0;
     sim->stats.dechets_detectes = 0;
@@ -161,6 +183,7 @@ void init_simulation(Simulation *sim)
     sim->stats.papier_collecte = 0;
     sim->stats.verre_collecte = 0;
     sim->stats.score = 0;
+
     init_grille(sim);
 
     for (int i = 0; i < 3; i++) {
@@ -192,12 +215,22 @@ void init_grille(Simulation *sim)
     sim->grille[13][10].terrain = CASE_OBSTACLE;
 }
 
+void basculer_mode_simulation(Simulation *sim)
+{
+    sim->mode_automatique = !sim->mode_automatique;
+
+    // Réinitialise les cibles assignées lors d'un changement de mode
+    for (int i = 0; i < NB_ROBOTS; i++) {
+        sim->robots[i].a_une_cible = false;
+    }
+}
+
 bool deplacer_drone(Simulation *sim, int dx, int dy)
 {
     int nx = sim->drone.pos.x + dx;
     int ny = sim->drone.pos.y + dy;
 
-    /* Bloque le pilotage manuel si retour auto actif ou recharge en cours */
+    /* Bloque le pilotage si retour auto actif ou recharge en cours */
     if (doit_retourner_station(sim, sim->drone.pos,
                                sim->drone.batterie, COUT_DEPLACEMENT_DRONE))
         return false;
@@ -224,18 +257,22 @@ bool deplacer_drone(Simulation *sim, int dx, int dy)
     return true;
 }
 
-bool deplacer_robot(Simulation *sim, int dx, int dy)
+bool deplacer_robot(Simulation *sim, int id_robot, int dx, int dy)
 {
-    int nx = sim->robot.pos.x + dx;
-    int ny = sim->robot.pos.y + dy;
-
-    /* Bloque le pilotage manuel si retour auto actif ou recharge en cours */
-    if (doit_retourner_station(sim, sim->robot.pos,
-                               sim->robot.batterie, COUT_DEPLACEMENT_ROBOT))
+    if (id_robot < 0 || id_robot >= NB_ROBOTS)
         return false;
 
-    if (sim->grille[sim->robot.pos.y][sim->robot.pos.x].terrain == CASE_STATION_RECHARGE &&
-        sim->robot.batterie < SEUIL_ALERTE)
+    Robot *r = &sim->robots[id_robot];
+    int nx = r->pos.x + dx;
+    int ny = r->pos.y + dy;
+
+    /* Bloque le pilotage si retour auto actif ou recharge en cours */
+    if (doit_retourner_station(sim, r->pos,
+                               r->batterie, COUT_DEPLACEMENT_ROBOT))
+        return false;
+
+    if (sim->grille[r->pos.y][r->pos.x].terrain == CASE_STATION_RECHARGE &&
+        r->batterie < SEUIL_ALERTE)
         return false;
 
     if (nx < 0 || nx >= COLONNES || ny < 0 || ny >= LIGNES)
@@ -244,16 +281,19 @@ bool deplacer_robot(Simulation *sim, int dx, int dy)
     if (sim->grille[ny][nx].terrain == CASE_OBSTACLE)
         return false;
 
-    if (sim->robot.batterie < COUT_DEPLACEMENT_ROBOT)
+    if (case_occupee_par_autre_robot(sim, id_robot, nx, ny))
         return false;
 
-    sim->robot.pos.x = nx;
-    sim->robot.pos.y = ny;
+    if (r->batterie < COUT_DEPLACEMENT_ROBOT)
+        return false;
 
-    consommer_batterie_robot(sim, COUT_DEPLACEMENT_ROBOT);
+    r->pos.x = nx;
+    r->pos.y = ny;
 
-    ramasser_dechet_robot(sim);
-    deposer_dechets_centre(sim);
+    consommer_batterie_robot(sim, id_robot, COUT_DEPLACEMENT_ROBOT);
+
+    ramasser_dechet_robot(sim, id_robot);
+    deposer_dechets_centre(sim, id_robot);
 
     return true;
 }
@@ -285,9 +325,12 @@ void generer_dechet_aleatoire(Simulation *sim)
         int x = rand() % COLONNES;
         int y = rand() % LIGNES;
 
-        bool occupe =
-            (x == sim->drone.pos.x && y == sim->drone.pos.y) ||
-            (x == sim->robot.pos.x && y == sim->robot.pos.y);
+        bool occupe = (x == sim->drone.pos.x && y == sim->drone.pos.y);
+        for (int i = 0; i < NB_ROBOTS && !occupe; i++) {
+            if (x == sim->robots[i].pos.x && y == sim->robots[i].pos.y) {
+                occupe = true;
+            }
+        }
 
         if (!occupe &&
             sim->grille[y][x].terrain == CASE_LIBRE &&
@@ -300,57 +343,56 @@ void generer_dechet_aleatoire(Simulation *sim)
     }
 }
 
-bool ramasser_dechet_robot(Simulation *sim)
+bool ramasser_dechet_robot(Simulation *sim, int id_robot)
 {
-    int x = sim->robot.pos.x;
-    int y = sim->robot.pos.y;
+    if (id_robot < 0 || id_robot >= NB_ROBOTS)
+        return false;
+
+    Robot *r = &sim->robots[id_robot];
+    int x = r->pos.x;
+    int y = r->pos.y;
 
     if (sim->grille[y][x].etat_dechet == DECHET_DETECTE &&
-        sim->robot.charge_actuelle < sim->robot.capacite_max &&
-        sim->robot.batterie >= COUT_COLLECTE_ROBOT) {
+        r->charge_actuelle < r->capacite_max &&
+        r->batterie >= COUT_COLLECTE_ROBOT) {
 
-        TypeDechet type = sim->grille[y][x].type_dechet;    
+        TypeDechet type = sim->grille[y][x].type_dechet;
 
         sim->grille[y][x].etat_dechet = DECHET_AUCUN;
-        sim->robot.charge_actuelle++;
+        r->inventaire[r->charge_actuelle] = type;
+        r->charge_actuelle++;
+        r->a_une_cible = false;
         sim->stats.dechets_collectes++;
 
         switch (type) {
-        case VERRE:
-            sim->stats.verre_collecte++;
-            break;
+            case VERRE:     sim->stats.verre_collecte++;     break;
+            case PLASTIQUE: sim->stats.plastique_collecte++; break;
+            case METAL:     sim->stats.metal_collecte++;     break;
+            case PAPIER:    sim->stats.papier_collecte++;    break;
+        }
 
-        case PLASTIQUE:
-            sim->stats.plastique_collecte++;
-            break;
-
-        case METAL:
-            sim->stats.metal_collecte++;
-            break;
-
-        case PAPIER:
-            sim->stats.papier_collecte++;
-            break;
-    }
-
-    sim->stats.score += calculer_points_dechet(type);
-
-        consommer_batterie_robot(sim, COUT_COLLECTE_ROBOT);
+        sim->stats.score += calculer_points_dechet(type);
+        consommer_batterie_robot(sim, id_robot, COUT_COLLECTE_ROBOT);
         return true;
     }
 
     return false;
 }
 
-bool deposer_dechets_centre(Simulation *sim)
+bool deposer_dechets_centre(Simulation *sim, int id_robot)
 {
-    int x = sim->robot.pos.x;
-    int y = sim->robot.pos.y;
+    if (id_robot < 0 || id_robot >= NB_ROBOTS)
+        return false;
+
+    Robot *r = &sim->robots[id_robot];
+    int x = r->pos.x;
+    int y = r->pos.y;
 
     if (sim->grille[y][x].terrain == CASE_CENTRE_COLLECTE &&
-        sim->robot.charge_actuelle > 0) {
+        r->charge_actuelle > 0) {
 
-        sim->robot.charge_actuelle = 0;
+        r->charge_actuelle = 0;
+        r->a_une_cible = false;
         return true;
     }
 
@@ -368,7 +410,7 @@ int calculer_points_dechet(TypeDechet type)
     }
 }
 
-/* Recharge de 1 % par cycle (100 ms) lorsque l'appareil est sur la station. */
+/* Recharge de 2 % par cycle (100 ms) lorsque l'appareil est sur la station. */
 static void gerer_recharge(Simulation *sim)
 {
     if (sim->grille[sim->drone.pos.y][sim->drone.pos.x].terrain == CASE_STATION_RECHARGE) {
@@ -376,9 +418,11 @@ static void gerer_recharge(Simulation *sim)
             limiter_batterie(sim->drone.batterie + 2, sim->drone.batterie_max);
     }
 
-    if (sim->grille[sim->robot.pos.y][sim->robot.pos.x].terrain == CASE_STATION_RECHARGE) {
-        sim->robot.batterie =
-            limiter_batterie(sim->robot.batterie + 2, sim->robot.batterie_max);
+    for (int i = 0; i < NB_ROBOTS; i++) {
+        if (sim->grille[sim->robots[i].pos.y][sim->robots[i].pos.x].terrain == CASE_STATION_RECHARGE) {
+            sim->robots[i].batterie =
+                limiter_batterie(sim->robots[i].batterie + 2, sim->robots[i].batterie_max);
+        }
     }
 }
 
@@ -400,18 +444,30 @@ static void gerer_retour_station(Simulation *sim)
         }
     }
 
-    if (sim->robot.batterie > 0 &&
-        doit_retourner_station(sim, sim->robot.pos,
-                               sim->robot.batterie, COUT_DEPLACEMENT_ROBOT)) {
+    for (int i = 0; i < NB_ROBOTS; i++) {
+        if (sim->robots[i].batterie > 0 &&
+            doit_retourner_station(sim, sim->robots[i].pos,
+                                   sim->robots[i].batterie, COUT_DEPLACEMENT_ROBOT)) {
 
-        if (calculer_pas_et_distance_station(sim, sim->robot.pos, &dx, &dy) > 0 &&
-            sim->robot.batterie >= COUT_DEPLACEMENT_ROBOT) {
+            if (calculer_pas_et_distance_station(sim, sim->robots[i].pos, &dx, &dy) > 0 &&
+                sim->robots[i].batterie >= COUT_DEPLACEMENT_ROBOT) {
 
-            sim->robot.pos.x += dx;
-            sim->robot.pos.y += dy;
-            consommer_batterie_robot(sim, COUT_DEPLACEMENT_ROBOT);
+                sim->robots[i].pos.x += dx;
+                sim->robots[i].pos.y += dy;
+                consommer_batterie_robot(sim, i, COUT_DEPLACEMENT_ROBOT);
+            }
         }
     }
+}
+
+void executer_tour_automatique(Simulation *sim)
+{
+    // TODO (Maxence) :
+    // 1. Déplacer le drone automatiquement pour explorer/détecter les déchets
+    // 2. Pour chaque robot i (0 .. NB_ROBOTS - 1) :
+    //    - Si charge_actuelle == capacite_max -> aller vers (0, 0) via BFS
+    //    - Sinon cibler un déchet DECHET_DETECTE non ciblé par un autre robot -> aller vers cible via BFS
+    (void)sim;
 }
 
 void gerer_extensions(Simulation *sim)
@@ -426,6 +482,10 @@ void mettre_a_jour_simulation(Simulation *sim)
 
     if (sim->tour_actuel % 30 == 0) {
         generer_dechet_aleatoire(sim);
+    }
+
+    if (sim->mode_automatique) {
+        executer_tour_automatique(sim);
     }
 
     gerer_extensions(sim);

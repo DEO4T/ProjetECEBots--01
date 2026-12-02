@@ -1,9 +1,12 @@
 #ifndef TYPES_H
 #define TYPES_H
-#define CAPACITE_MAX_ROBOT 3
-#define NB_TYPES_DECHETS 4
 
 #include <stdbool.h>
+
+// Paramètres généraux de la simulation
+#define NB_ROBOTS 2
+#define CAPACITE_MAX_ROBOT 3
+#define NB_TYPES_DECHETS 4
 
 // Dimensions de la réserve
 #define LIGNES 32
@@ -31,31 +34,33 @@ typedef enum {
     VERRE,
     PLASTIQUE,
     METAL,
-    PAPIER,
+    PAPIER
 } TypeDechet;
 
 // Représentation d'une case unique de la réserve
 typedef struct {
-    int terrain;     // 0 = libre, 1 = obstacle, 2 = centre de collecte, 3 = station de recharge
-    int etat_dechet; // 0 = aucun, 1 = déchet caché, 2 = déchet détecté
+    int terrain;            // 0 = libre, 1 = obstacle, 2 = centre de collecte, 3 = station de recharge
+    int etat_dechet;        // 0 = aucun, 1 = déchet caché, 2 = déchet détecté
     TypeDechet type_dechet; // Type de déchet
 } Case;
 
 // Drone de surveillance aérien
 typedef struct {
-    Position pos;    // Position actuelle du drone sur la grille
-    int batterie;    // Niveau de batterie du drone 
-    int batterie_max; // Niveau de batterie maximum du drone 
+    Position pos;     // Position actuelle du drone sur la grille
+    int batterie;     // Niveau de batterie du drone
+    int batterie_max; // Niveau de batterie maximum du drone
 } Drone;
 
 // Robot terrestre de collecte
 typedef struct {
-    Position pos;        // Position actuelle du robot au sol
-    int charge_actuelle; // 0 au départ, <= capacite_max
-    int capacite_max;    // Fixé à 3 dans init_simulation
-    int batterie;    // Niveau de batterie du robot
-    int batterie_max; // Niveau de batterie maximum du robot
-    TypeDechet inventaire[CAPACITE_MAX_ROBOT]; // Tableau pour stocker les types de déchets collectés
+    Position pos;                             // Position actuelle du robot au sol
+    int charge_actuelle;                      // 0 au départ, <= capacite_max
+    int capacite_max;                         // Fixé à CAPACITE_MAX_ROBOT dans init_simulation
+    int batterie;                             // Niveau de batterie du robot
+    int batterie_max;                         // Niveau de batterie maximum du robot
+    TypeDechet inventaire[CAPACITE_MAX_ROBOT]; // Types des déchets collectés
+    Position cible;                           // Case visée en mode automatique (coopération)
+    bool a_une_cible;                         // true si le robot a déjà un déchet assigné
 } Robot;
 
 // Statistiques de la simulation
@@ -65,7 +70,7 @@ typedef struct {
     int plastique_collecte;
     int metal_collecte;
     int papier_collecte;
-    int verre_collecte; 
+    int verre_collecte;
     int score;
 } Statistiques;
 
@@ -73,10 +78,12 @@ typedef struct {
 typedef struct {
     Case grille[LIGNES][COLONNES];
     Drone drone;
-    Robot robot;
+    Robot robots[NB_ROBOTS];
+    bool mode_automatique; // false = mode manuel, true = mode automatique
+    int robot_actif;       // Indice du robot piloté en mode manuel [0, NB_ROBOTS - 1]
     int tour_actuel;
     bool en_cours;
-    Statistiques stats; 
+    Statistiques stats;
 } Simulation;
 
 #endif // TYPES_H
