@@ -6,15 +6,15 @@
  * Les informations sont accessibles dans la structure Simulation.
  */
 
-#define BATTERIE_MAX 100
-#define SEUIL_ALERTE 30
-#define SEUIL_RETOUR_MIN 10
-#define MARGE_SECURITE_RETOUR 5
-
-#define COUT_DEPLACEMENT_DRONE 1
-#define COUT_DETECTION_DRONE 1
-#define COUT_DEPLACEMENT_ROBOT 1
-#define COUT_COLLECTE_ROBOT 1
+#define BATTERIE_MAX 1000
+#define SEUIL_ALERTE 300
+#define SEUIL_RETOUR_MIN 100
+#define MARGE_SECURITE_RETOUR 50
+#define COUT_DEPLACEMENT_DRONE 3
+#define COUT_DETECTION_DRONE 3
+#define COUT_DEPLACEMENT_ROBOT 3
+#define COUT_COLLECTE_ROBOT 3
+#define GAIN_RECHARGE 50
 
 static int limiter_batterie(int valeur, int maximum)
 {
