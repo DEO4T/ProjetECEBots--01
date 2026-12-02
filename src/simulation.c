@@ -11,10 +11,10 @@
 #define SEUIL_RETOUR_MIN 10
 #define MARGE_SECURITE_RETOUR 5
 
-#define COUT_DEPLACEMENT_DRONE 1
+#define COUT_DEPLACEMENT_DRONE 0.5
 #define COUT_DETECTION_DRONE 1
-#define COUT_DEPLACEMENT_ROBOT 1
-#define COUT_COLLECTE_ROBOT 2
+#define COUT_DEPLACEMENT_ROBOT 0.5
+#define COUT_COLLECTE_ROBOT 1
 
 static int limiter_batterie(int valeur, int maximum)
 {
@@ -294,7 +294,7 @@ void generer_dechet_aleatoire(Simulation *sim)
             sim->grille[y][x].etat_dechet == DECHET_AUCUN) {
 
             sim->grille[y][x].etat_dechet = DECHET_CACHE;
-            sim->grille[y][x].type_dechet = (TypeDechet)(rand() % 3);
+            sim->grille[y][x].type_dechet = (TypeDechet)(rand() % NB_TYPES_DECHETS);
             break;
         }
     }
@@ -309,9 +309,31 @@ bool ramasser_dechet_robot(Simulation *sim)
         sim->robot.charge_actuelle < sim->robot.capacite_max &&
         sim->robot.batterie >= COUT_COLLECTE_ROBOT) {
 
+        TypeDechet type = sim->grille[y][x].type_dechet;    
+
         sim->grille[y][x].etat_dechet = DECHET_AUCUN;
         sim->robot.charge_actuelle++;
         sim->stats.dechets_collectes++;
+
+        switch (type) {
+        case VERRE:
+            sim->stats.verre_collecte++;
+            break;
+
+        case PLASTIQUE:
+            sim->stats.plastique_collecte++;
+            break;
+
+        case METAL:
+            sim->stats.metal_collecte++;
+            break;
+
+        case PAPIER:
+            sim->stats.papier_collecte++;
+            break;
+    }
+
+    sim->stats.score += calculer_points_dechet(type);
 
         consommer_batterie_robot(sim, COUT_COLLECTE_ROBOT);
         return true;
@@ -338,10 +360,11 @@ bool deposer_dechets_centre(Simulation *sim)
 int calculer_points_dechet(TypeDechet type)
 {
     switch (type) {
-        case PLASTIQUE: return 10;
-        case PAPIER:    return 15;
-        case METAL:     return 20;
-        default:        return 10;
+        case PLASTIQUE: return 15;
+        case PAPIER:    return 10;
+        case METAL:     return 25;
+        case VERRE:     return 20;
+        default:        return 5;
     }
 }
 
@@ -350,12 +373,12 @@ static void gerer_recharge(Simulation *sim)
 {
     if (sim->grille[sim->drone.pos.y][sim->drone.pos.x].terrain == CASE_STATION_RECHARGE) {
         sim->drone.batterie =
-            limiter_batterie(sim->drone.batterie + 1, sim->drone.batterie_max);
+            limiter_batterie(sim->drone.batterie + 2, sim->drone.batterie_max);
     }
 
     if (sim->grille[sim->robot.pos.y][sim->robot.pos.x].terrain == CASE_STATION_RECHARGE) {
         sim->robot.batterie =
-            limiter_batterie(sim->robot.batterie + 1, sim->robot.batterie_max);
+            limiter_batterie(sim->robot.batterie + 2, sim->robot.batterie_max);
     }
 }
 
