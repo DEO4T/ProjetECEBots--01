@@ -1,6 +1,7 @@
 #ifndef TYPES_H
 #define TYPES_H
 #define CAPACITE_MAX_ROBOT 3
+#define NB_TYPES_DECHETS 4
 
 #include <stdbool.h>
 
