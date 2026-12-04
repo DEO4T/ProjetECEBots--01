@@ -9,7 +9,7 @@
 #define NB_TYPES_DECHETS 4
 
 // Dimensions de la réserve
-#define LIGNES 32
+#define LIGNES 27
 #define COLONNES 32
 
 // Types de cases de la réserve (Case.terrain)

@@ -1,5 +1,5 @@
 /*
- * affichage.c - Interface console et controles clavier (Membre 2 : Timothee)
+ * affichage.c - Interface console et controles clavier  (Timothee)
  *
  * Ce module LIT la structure Simulation pour dessiner l'ecran, et transforme
  * les touches en appels aux fonctions de simulation.c.
@@ -196,8 +196,10 @@ void afficher_grille(const Simulation *sim)
         for (x = 0; x < COLONNES; x++) {
             choisir_symbole(sim, x, y, &symbole, &couleur);
 
-            /* Redessin partiel : on ne touche a l'ecran que si la case a change */
-            if (symbole != symbole_affiche[y][x] || couleur != couleur_affichee[y][x]) {
+            /* Redessin partiel : on redessine si la case a change, ou si S / C
+               est libre afin de garantir leur reapparition des qu'un engin part. */
+            if (symbole != symbole_affiche[y][x] || couleur != couleur_affichee[y][x] ||
+                symbole == 'S' || symbole == 'C') {
                 /* +1 pour le bord '|', +1 pour l'espace avant le symbole */
                 gotoxy(ORIGINE_X + 2 + 2 * x, ORIGINE_Y + 1 + y);
                 text_color(couleur);
@@ -245,7 +247,7 @@ void afficher_statistiques(const Simulation *sim)
 {
     int y = STATS_Y;
     int i;
-    char nom[16];
+    char nom[32];
 
     gotoxy(PANNEAU_X, y++); text_color(WHITE); printf("ECOBOTS");
     gotoxy(PANNEAU_X, y++); printf("Tour : %6d", sim->tour_actuel);
@@ -270,7 +272,7 @@ void afficher_statistiques(const Simulation *sim)
         printf("%c Robot %d  charge : %d/%d", pilote ? '>' : ' ', i + 1,
                r->charge_actuelle, r->capacite_max);
 
-        sprintf(nom, "  Robot %d", i + 1);
+        snprintf(nom, sizeof(nom), "  Robot %d", i + 1);
         afficher_batterie(PANNEAU_X, y++, nom, r->batterie, r->batterie_max,
                           est_sur_station(sim, r->pos));
     }
@@ -307,8 +309,9 @@ void traiter_entrees_clavier(Simulation *sim)
     int touche, fleche;
     int dx, dy;
 
-    /* "while" et non "if" : on traite toutes les touches appuyees pendant le tour */
-    while (kbhit()) {
+    /* Une action par tour (100 ms) pour ne jamais traverser une case (comme S)
+       sans que le tour de simulation et l'affichage ne s'executent dessus. */
+    if (kbhit()) {
         touche = getch();
 
         if (touche == PREFIXE_FLECHE_1 || touche == PREFIXE_FLECHE_2) {
@@ -356,6 +359,11 @@ void traiter_entrees_clavier(Simulation *sim)
 
                 default: break;
             }
+        }
+
+        /* Vide les repetitions clavier accumulees pendant le Sleep(100) */
+        while (kbhit()) {
+            getch();
         }
     }
 }
