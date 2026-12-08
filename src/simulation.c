@@ -75,8 +75,9 @@ static bool case_occupee_par_autre_robot(const Simulation *sim, int id_robot, in
  * Calcule via BFS le premier pas (dx, dy) et la distance en cases
  * jusqu'à la station de recharge (retourne -1 si inaccessible).
  */
-static int calculer_pas_et_distance_station(const Simulation *sim,
-                                            Position depart,
+static int calculer_pas_bfs(const Simulation *sim,
+                                            Position depart, Position cible,
+                                            bool eviter_robots, int id_robot,
                                             int *dx, int *dy)
 {
     int distance[LIGNES][COLONNES];
@@ -95,8 +96,6 @@ static int calculer_pas_et_distance_station(const Simulation *sim,
     const int directions[4][2] = {
         {1, 0}, {-1, 0}, {0, 1}, {0, -1}
     };
-
-    Position cible = {COLONNES - 1, LIGNES - 1};
 
     if (depart.x == cible.x && depart.y == cible.y) {
         *dx = 0;
@@ -119,6 +118,9 @@ static int calculer_pas_et_distance_station(const Simulation *sim,
 
             if (distance[ny][nx] != -1 ||
                 sim->grille[ny][nx].terrain == CASE_OBSTACLE)
+                continue;
+
+            if (eviter_robots && case_occupee_par_autre_robot(sim, id_robot, nx, ny))
                 continue;
 
             Position suivant = {nx, ny};
@@ -153,8 +155,9 @@ static bool doit_retourner_station(const Simulation *sim,
         return false;
     }
 
-    int dx, dy;
-    int dist = calculer_pas_et_distance_station(sim, pos, &dx, &dy);
+    int dx, dy;  
+    Position station = {COLONNES - 1, LIGNES - 1};  
+    int dist = calculer_pas_bfs(sim, pos, station, false, -1, &dx, &dy);
 
     if (dist < 0) {
         return batterie <= SEUIL_RETOUR_MIN;
@@ -447,7 +450,8 @@ static void gerer_retour_station(Simulation *sim)
         doit_retourner_station(sim, sim->drone.pos,
                                sim->drone.batterie, COUT_DEPLACEMENT_DRONE)) {
 
-        if (calculer_pas_et_distance_station(sim, sim->drone.pos, &dx, &dy) > 0 &&
+        Position station = {COLONNES - 1, LIGNES - 1};
+        if (calculer_pas_bfs(sim, sim->drone.pos, station, false, -1, &dx, &dy) > 0 &&
             sim->drone.batterie >= COUT_DEPLACEMENT_DRONE) {
 
             sim->drone.pos.x += dx;
@@ -462,8 +466,14 @@ static void gerer_retour_station(Simulation *sim)
             doit_retourner_station(sim, sim->robots[i].pos,
                                    sim->robots[i].batterie, COUT_DEPLACEMENT_ROBOT)) {
 
-            if (calculer_pas_et_distance_station(sim, sim->robots[i].pos, &dx, &dy) > 0 &&
-                sim->robots[i].batterie >= COUT_DEPLACEMENT_ROBOT) {
+            Position station = {COLONNES - 1, LIGNES - 1};
+            int dist = calculer_pas_bfs(sim, sim->robots[i].pos, station, true, i, &dx, &dy);
+            if (dist < 0) {
+                dist = calculer_pas_bfs(sim, sim->robots[i].pos, station, false, -1, &dx, &dy);
+            }
+            if (dist > 0 &&
+                sim->robots[i].batterie >= COUT_DEPLACEMENT_ROBOT &&
+                !case_occupee_par_autre_robot(sim, i, sim->robots[i].pos.x + dx, sim->robots[i].pos.y + dy)) {
 
                 sim->robots[i].pos.x += dx;
                 sim->robots[i].pos.y += dy;
@@ -474,14 +484,110 @@ static void gerer_retour_station(Simulation *sim)
     }
 }
 
+static bool dechet_deja_cible_par_autre_robot(const Simulation *sim, int id_robot, int x, int y)
+{
+    for (int i = 0; i < NB_ROBOTS; i++) {
+        if (i == id_robot) continue;
+        if (sim->robots[i].a_une_cible &&
+            sim->robots[i].cible.x == x &&
+            sim->robots[i].cible.y == y) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool trouver_dechet_plus_proche(const Simulation *sim, int id_robot, Position *meilleur_dechet)
+{
+    int dist_min = LIGNES * COLONNES + 1;
+    bool trouve = false;
+    int dx, dy;
+
+    for (int y = 0; y < LIGNES; y++) {
+        for (int x = 0; x < COLONNES; x++) {
+            if (sim->grille[y][x].etat_dechet == DECHET_DETECTE &&
+                !dechet_deja_cible_par_autre_robot(sim, id_robot, x, y)) {
+
+                Position candidat = {x, y};
+                int dist = calculer_pas_bfs(sim, sim->robots[id_robot].pos, candidat, false, -1, &dx, &dy);
+                if (dist >= 0 && dist < dist_min) {
+                    dist_min = dist;
+                    *meilleur_dechet = candidat;
+                    trouve = true;
+                }
+            }
+        }
+    }
+
+    return trouve;
+}
+
+static void patrouiller_drone_auto(Simulation *sim)
+{
+    static int dir_x = 1;
+    static int dir_y = 1;
+
+    if (doit_retourner_station(sim, sim->drone.pos,
+                               sim->drone.batterie, COUT_DEPLACEMENT_DRONE)) {
+        return;
+    }
+
+    if (!deplacer_drone(sim, dir_x, 0)) {
+        dir_x = -dir_x;
+        if (!deplacer_drone(sim, 0, dir_y)) {
+            dir_y = -dir_y;
+            deplacer_drone(sim, 0, dir_y);
+        }
+    }
+}
+
 void executer_tour_automatique(Simulation *sim)
 {
-    // TODO (Maxence) :
-    // 1. Déplacer le drone automatiquement pour explorer/détecter les déchets
-    // 2. Pour chaque robot i (0 .. NB_ROBOTS - 1) :
-    //    - Si charge_actuelle == capacite_max -> aller vers (0, 0) via BFS
-    //    - Sinon cibler un déchet DECHET_DETECTE non ciblé par un autre robot -> aller vers cible via BFS
-    (void)sim;
+    Position centre = {0, 0};
+
+    patrouiller_drone_auto(sim);
+
+    for (int i = 0; i < NB_ROBOTS; i++) {
+        Robot *r = &sim->robots[i];
+
+        if (doit_retourner_station(sim, r->pos, r->batterie, COUT_DEPLACEMENT_ROBOT)) {
+            r->a_une_cible = false;
+            continue;
+        }
+
+        if (r->a_une_cible &&
+            !(r->cible.x == centre.x && r->cible.y == centre.y) &&
+            sim->grille[r->cible.y][r->cible.x].etat_dechet != DECHET_DETECTE) {
+            r->a_une_cible = false;
+        }
+
+        if (r->charge_actuelle >= r->capacite_max) {
+            r->cible = centre;
+            r->a_une_cible = true;
+        } else {
+            Position dechet;
+            if (trouver_dechet_plus_proche(sim, i, &dechet)) {
+                r->cible = dechet;
+                r->a_une_cible = true;
+            } else if (r->charge_actuelle > 0) {
+                r->cible = centre;
+                r->a_une_cible = true;
+            } else {
+                r->a_une_cible = false;
+            }
+        }
+
+        if (r->a_une_cible) {
+            int dx = 0, dy = 0;
+            int dist = calculer_pas_bfs(sim, r->pos, r->cible, true, i, &dx, &dy);
+            if (dist < 0) {
+                dist = calculer_pas_bfs(sim, r->pos, r->cible, false, -1, &dx, &dy);
+            }
+            if (dist > 0) {
+                deplacer_robot(sim, i, dx, dy);
+            }
+        }
+    }
 }
 
 void gerer_extensions(Simulation *sim)
