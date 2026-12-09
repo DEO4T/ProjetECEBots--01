@@ -179,9 +179,12 @@ static bool est_sur_station(const Simulation *sim, Position pos)
 
 void init_affichage(void)
 {
-    /* Agrandit la fenetre pour que grille + panneau tiennent sans defilement.
-       Sans effet dans certains terminaux (ex. terminal integre de VS Code). */
-    system("mode con: cols=115 lines=40");
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    COORD taille = {120, 42};
+    SMALL_RECT rect = {0, 0, 114, 39};
+
+    SetConsoleScreenBufferSize(hOut, taille);
+    SetConsoleWindowInfo(hOut, TRUE, &rect);
 
     clrscr();
     hide_cursor();
