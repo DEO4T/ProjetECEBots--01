@@ -169,7 +169,7 @@ static int calculer_seuil_retour(const Simulation *sim, Position pos, int cout_d
     }
 
     int dx, dy;  
-    Position station = {COLONNES - 1, LIGNES - 1};  
+    Position station = trouver_position_terrain(sim, CASE_STATION_RECHARGE); 
     int dist = calculer_pas_bfs(sim, pos, station, false, -1, &dx, &dy);
 
     if (dist < 0) {
@@ -361,16 +361,42 @@ void init_grille(Simulation *sim)
     sim->grille[pos_c.y][pos_c.x].terrain = CASE_CENTRE_COLLECTE;
     sim->grille[pos_s.y][pos_s.x].terrain = CASE_STATION_RECHARGE;
 
-    for (int x = 8; x <= 14; x++)
-        sim->grille[5][x].terrain = CASE_OBSTACLE;
+       /* 2. Génération de 6 à 8 groupes d'obstacles (lignes H, lignes V, blocs) */
+    int nb_groupes = 6 + (rand() % 3); // Tire 6, 7 ou 8 groupes
 
-    for (int y = 10; y <= 18; y++)
-        sim->grille[y][22].terrain = CASE_OBSTACLE;
+    for (int g = 0; g < nb_groupes; g++) {
+        int forme = rand() % 3;
+        int larg = 1, haut = 1;
 
-    sim->grille[12][10].terrain = CASE_OBSTACLE;
-    sim->grille[12][11].terrain = CASE_OBSTACLE;
-    sim->grille[13][10].terrain = CASE_OBSTACLE;
+        if (forme == 0) {
+            larg = 3 + (rand() % 4); // Ligne horizontale : largeur 3 à 6, hauteur 1
+            haut = 1;
+        } else if (forme == 1) {
+            larg = 1;                // Ligne verticale : largeur 1, hauteur 3 à 6
+            haut = 3 + (rand() % 4);
+        } else {
+            larg = 2 + (rand() % 2); // Bloc compact : largeur 2 à 3, hauteur 2 à 3
+            haut = 2 + (rand() % 2);
+        }
+
+        /* 50 essais maximum pour trouver un emplacement libre avec sa marge de 1 case */
+        for (int essai = 0; essai < 50; essai++) {
+            int x0 = rand() % (COLONNES - larg + 1);
+            int y0 = rand() % (LIGNES - haut + 1);
+
+            if (zone_obstacle_valide(sim, x0, y0, larg, haut)) {
+                for (int dy = 0; dy < haut; dy++) {
+                    for (int dx = 0; dx < larg; dx++) {
+                        sim->grille[y0 + dy][x0 + dx].terrain = CASE_OBSTACLE;
+                    }
+                }
+                break; // Groupe posé, on passe au suivant
+            }
+        }
+    }
+
 }
+
 
 void basculer_mode_simulation(Simulation *sim)
 {
@@ -593,7 +619,7 @@ static void gerer_retour_station(Simulation *sim)
         doit_retourner_station(sim, sim->drone.pos,
                                sim->drone.batterie, COUT_DEPLACEMENT_DRONE)) {
 
-        Position station = {COLONNES - 1, LIGNES - 1};
+        Position station = trouver_position_terrain(sim, CASE_STATION_RECHARGE);
         if (calculer_pas_bfs(sim, sim->drone.pos, station, false, -1, &dx, &dy) > 0 &&
             sim->drone.batterie >= COUT_DEPLACEMENT_DRONE) {
 
@@ -609,7 +635,7 @@ static void gerer_retour_station(Simulation *sim)
             sim->grille[sim->robots[i].pos.y][sim->robots[i].pos.x].terrain != CASE_STATION_RECHARGE &&
             sim->robots[i].batterie > 0) {
 
-            Position station = {COLONNES - 1, LIGNES - 1};
+            Position station = trouver_position_terrain(sim, CASE_STATION_RECHARGE);
             int dist = calculer_pas_bfs(sim, sim->robots[i].pos, station, true, i, &dx, &dy);
             if (dist < 0) {
                 dist = calculer_pas_bfs(sim, sim->robots[i].pos, station, false, -1, &dx, &dy);
