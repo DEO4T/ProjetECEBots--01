@@ -25,6 +25,8 @@
 #define LARGEUR_CADRE (2 * COLONNES + 1)     /* 65 caracteres entre les '|'   */
 #define PANNEAU_X (ORIGINE_X + LARGEUR_CADRE + 5)   /* colonne du panneau droit */
 #define STATS_Y   (ORIGINE_Y)                /* ligne du haut des statistiques */
+#define TOUCHES_X (PANNEAU_X + 30)           /* colonne de droite : touches    */
+#define TOUCHES_Y (STATS_Y + 10)             /* aligne avec DETAIL COLLECTES   */
 
 /* La legende commence sous les statistiques, dont la hauteur depend du nombre
    de robots (2 lignes par robot). */
@@ -179,7 +181,7 @@ void init_affichage(void)
 {
     /* Agrandit la fenetre pour que grille + panneau tiennent sans defilement.
        Sans effet dans certains terminaux (ex. terminal integre de VS Code). */
-    system("mode con: cols=112 lines=40");
+    system("mode con: cols=115 lines=40");
 
     clrscr();
     hide_cursor();
@@ -234,13 +236,14 @@ void afficher_legende(void)
     gotoxy(PANNEAU_X, y++); text_color(LIGHTMAGENTA); printf("S"); text_color(LIGHTGRAY); printf("    station de recharge");
     gotoxy(PANNEAU_X, y++); text_color(GREEN);        printf("."); text_color(LIGHTGRAY); printf("    case libre");
 
-    y++;
-    gotoxy(PANNEAU_X, y++); text_color(WHITE);     printf("TOUCHES (mode manuel)");
-    gotoxy(PANNEAU_X, y++); text_color(LIGHTGRAY); printf("Z Q S D : drone");
-    gotoxy(PANNEAU_X, y++);                        printf("Fleches : robot pilote");
-    gotoxy(PANNEAU_X, y++);                        printf("Tab     : robot suivant");
-    gotoxy(PANNEAU_X, y++);                        printf("M       : mode manuel/auto");
-    gotoxy(PANNEAU_X, y++);                        printf("Echap   : quitter");
+    /* Colonne de droite : touches (format compact sans depassement) */
+    y = TOUCHES_Y;
+    gotoxy(TOUCHES_X, y++); text_color(WHITE);     printf("TOUCHES");
+    gotoxy(TOUCHES_X, y++); text_color(LIGHTGRAY); printf("ZQSD:drone");
+    gotoxy(TOUCHES_X, y++);                        printf("^v<>:robot");
+    gotoxy(TOUCHES_X, y++);                        printf("Tab:suivant");
+    gotoxy(TOUCHES_X, y++);                        printf("M:manuel/auto");
+    gotoxy(TOUCHES_X, y++);                        printf("Echap:quitter");
 }
 
 void afficher_statistiques(const Simulation *sim)

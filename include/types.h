@@ -46,21 +46,27 @@ typedef struct {
 
 // Drone de surveillance aérien
 typedef struct {
-    Position pos;     // Position actuelle du drone sur la grille
-    int batterie;     // Niveau de batterie du drone
-    int batterie_max; // Niveau de batterie maximum du drone
+    Position pos;              // Position actuelle du drone sur la grille
+    int batterie;              // Niveau de batterie du drone
+    int batterie_max;          // Niveau de batterie maximum du drone
+    bool en_recharge;          // true tant que le drone doit rentrer et recharger à 100 %
+    int ligne_patrouille;      // Ligne horizontale courante du balayage automatique
+    int dir_patrouille;        // Sens horizontal du balayage (+1 droite, -1 gauche)
+    int sens_vertical;         // Sens vertical du balayage (+1 bas, -1 haut)
+    Position cible_patrouille; // Point de passage visé par BFS en mode automatique
 } Drone;
 
 // Robot terrestre de collecte
 typedef struct {
-    Position pos;                             // Position actuelle du robot au sol
-    int charge_actuelle;                      // 0 au départ, <= capacite_max
-    int capacite_max;                         // Fixé à CAPACITE_MAX_ROBOT dans init_simulation
-    int batterie;                             // Niveau de batterie du robot
-    int batterie_max;                         // Niveau de batterie maximum du robot
+    Position pos;                              // Position actuelle du robot au sol
+    int charge_actuelle;                       // 0 au départ, <= capacite_max
+    int capacite_max;                          // Fixé à CAPACITE_MAX_ROBOT dans init_simulation
+    int batterie;                              // Niveau de batterie du robot
+    int batterie_max;                          // Niveau de batterie maximum du robot
+    bool en_recharge;                          // true tant que le robot doit rentrer et recharger à 100 %
     TypeDechet inventaire[CAPACITE_MAX_ROBOT]; // Types des déchets collectés
-    Position cible;                           // Case visée en mode automatique (coopération)
-    bool a_une_cible;                         // true si le robot a déjà un déchet assigné
+    Position cible;                            // Case visée en mode automatique (coopération)
+    bool a_une_cible;                          // true si le robot a déjà un déchet assigné
 } Robot;
 
 // Statistiques de la simulation
