@@ -147,6 +147,20 @@ static int calculer_pas_bfs(const Simulation *sim,
     return -1;
 }
 
+static Position trouver_position_terrain(const Simulation *sim, int type_terrain)
+{
+    for (int y = 0; y < LIGNES; y++) {
+        for (int x = 0; x < COLONNES; x++) {
+            if (sim->grille[y][x].terrain == type_terrain) {
+                Position p = {x, y};
+                return p;
+            }
+        }
+    }
+    Position defaut = {0, 0};
+    return defaut;
+}
+
 /* Indique si l'engin doit rentrer immédiatement à la station. */
 static bool doit_retourner_station(const Simulation *sim,
                                    Position pos, int batterie, int cout_dep)
@@ -156,7 +170,7 @@ static bool doit_retourner_station(const Simulation *sim,
     }
 
     int dx, dy;  
-    Position station = {COLONNES - 1, LIGNES - 1};  
+    Position station = trouver_position_terrain(sim, CASE_STATION_RECHARGE);
     int dist = calculer_pas_bfs(sim, pos, station, false, -1, &dx, &dy);
 
     if (dist < 0) {
@@ -210,6 +224,55 @@ void init_simulation(Simulation *sim)
     }
 }
 
+/* Tire aléatoirement une case située uniquement sur les bords de la grille. */
+static Position tirer_case_bord(void)
+{
+    Position p;
+    int cote = rand() % 4;
+
+    switch (cote) {
+        case 0:  p.x = rand() % COLONNES; p.y = 0;          break; // Bord haut
+        case 1:  p.x = rand() % COLONNES; p.y = LIGNES - 1; break; // Bord bas
+        case 2:  p.x = 0;                 p.y = rand() % LIGNES; break; // Bord gauche
+        default: p.x = COLONNES - 1;      p.y = rand() % LIGNES; break; // Bord droit
+    }
+    return p;
+}
+
+/* Vérifie qu'un rectangle [x0..x0+larg-1] x [y0..y0+haut-1] et sa marge de 1 case sont libres. */
+static bool zone_obstacle_valide(const Simulation *sim, int x0, int y0, int larg, int haut)
+{
+    if (x0 < 0 || y0 < 0 || x0 + larg > COLONNES || y0 + haut > LIGNES) {
+        return false;
+    }
+
+    int x_min = (x0 > 0) ? x0 - 1 : 0;
+    int y_min = (y0 > 0) ? y0 - 1 : 0;
+    int x_max = (x0 + larg < COLONNES) ? x0 + larg : COLONNES - 1;
+    int y_max = (y0 + haut < LIGNES)   ? y0 + haut : LIGNES - 1;
+
+    for (int y = y_min; y <= y_max; y++) {
+        for (int x = x_min; x <= x_max; x++) {
+            /* 1. Aucune case (ni marge) ne doit contenir un obstacle, C ou S */
+            if (sim->grille[y][x].terrain != CASE_LIBRE) {
+                return false;
+            }
+
+            /* 2. Protéger la zone de départ du drone (1, 1) et des robots (2..2+NB_ROBOTS-1, 2) */
+            if (x == sim->drone.pos.x && y == sim->drone.pos.y) {
+                return false;
+            }
+            for (int i = 0; i < NB_ROBOTS; i++) {
+                if (x == sim->robots[i].pos.x && y == sim->robots[i].pos.y) {
+                    return false;
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
 void init_grille(Simulation *sim)
 {
     for (int y = 0; y < LIGNES; y++) {
@@ -220,19 +283,50 @@ void init_grille(Simulation *sim)
         }
     }
 
-    sim->grille[0][0].terrain = CASE_CENTRE_COLLECTE;
-    sim->grille[LIGNES - 1][COLONNES - 1].terrain = CASE_STATION_RECHARGE;
+    /* 1. Placement aléatoire de C et S sur les contours (distance de Manhattan >= 15) */
+    Position pos_c = tirer_case_bord();
+    Position pos_s;
+    do {
+        pos_s = tirer_case_bord();
+    } while ((abs(pos_c.x - pos_s.x) + abs(pos_c.y - pos_s.y)) < 15);
 
-    for (int x = 8; x <= 14; x++)
-        sim->grille[5][x].terrain = CASE_OBSTACLE;
+    sim->grille[pos_c.y][pos_c.x].terrain = CASE_CENTRE_COLLECTE;
+    sim->grille[pos_s.y][pos_s.x].terrain = CASE_STATION_RECHARGE;
 
-    for (int y = 10; y <= 18; y++)
-        sim->grille[y][22].terrain = CASE_OBSTACLE;
+    /* 2. Génération de 6 à 8 groupes d'obstacles (lignes H, lignes V, blocs) */
+    int nb_groupes = 6 + (rand() % 3); // 6, 7 ou 8 groupes
 
-    sim->grille[12][10].terrain = CASE_OBSTACLE;
-    sim->grille[12][11].terrain = CASE_OBSTACLE;
-    sim->grille[13][10].terrain = CASE_OBSTACLE;
+    for (int g = 0; g < nb_groupes; g++) {
+        int forme = rand() % 3;
+        int larg = 1, haut = 1;
+
+        if (forme == 0) {
+            larg = 3 + (rand() % 4); // Ligne horizontale : 3 à 6 x 1
+            haut = 1;
+        } else if (forme == 1) {
+            larg = 1;                // Ligne verticale : 1 x 3 à 6
+            haut = 3 + (rand() % 4);
+        } else {
+            larg = 2 + (rand() % 2); // Bloc compact : 2 à 3 x 2 à 3
+            haut = 2 + (rand() % 2);
+        }
+
+        for (int essai = 0; essai < 50; essai++) {
+            int x0 = rand() % (COLONNES - larg + 1);
+            int y0 = rand() % (LIGNES - haut + 1);
+
+            if (zone_obstacle_valide(sim, x0, y0, larg, haut)) {
+                for (int dy = 0; dy < haut; dy++) {
+                    for (int dx = 0; dx < larg; dx++) {
+                        sim->grille[y0 + dy][x0 + dx].terrain = CASE_OBSTACLE;
+                    }
+                }
+                break;
+            }
+        }
+    }
 }
+
 
 void basculer_mode_simulation(Simulation *sim)
 {
@@ -450,7 +544,7 @@ static void gerer_retour_station(Simulation *sim)
         doit_retourner_station(sim, sim->drone.pos,
                                sim->drone.batterie, COUT_DEPLACEMENT_DRONE)) {
 
-        Position station = {COLONNES - 1, LIGNES - 1};
+        Position station = trouver_position_terrain(sim, CASE_STATION_RECHARGE);
         if (calculer_pas_bfs(sim, sim->drone.pos, station, false, -1, &dx, &dy) > 0 &&
             sim->drone.batterie >= COUT_DEPLACEMENT_DRONE) {
 
@@ -466,7 +560,7 @@ static void gerer_retour_station(Simulation *sim)
             doit_retourner_station(sim, sim->robots[i].pos,
                                    sim->robots[i].batterie, COUT_DEPLACEMENT_ROBOT)) {
 
-            Position station = {COLONNES - 1, LIGNES - 1};
+            Position station = trouver_position_terrain(sim, CASE_STATION_RECHARGE);
             int dist = calculer_pas_bfs(sim, sim->robots[i].pos, station, true, i, &dx, &dy);
             if (dist < 0) {
                 dist = calculer_pas_bfs(sim, sim->robots[i].pos, station, false, -1, &dx, &dy);
@@ -543,7 +637,7 @@ static void patrouiller_drone_auto(Simulation *sim)
 
 void executer_tour_automatique(Simulation *sim)
 {
-    Position centre = {0, 0};
+    Position centre = trouver_position_terrain(sim, CASE_CENTRE_COLLECTE);
 
     patrouiller_drone_auto(sim);
 
